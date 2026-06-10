@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Premium Stream Checker & Player</title>
+    
+    <!-- Core Dependencies -->
+    <!-- ArtPlayer CSS & JS -->
+    <script src="https://cdn.jsdelivr.net/npm/artplayer/dist/artplayer.js"></script>
+    <!-- HLS.js (Best for m3u8 & ts) -->
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <!-- Shaka Player (Best for mpd/dash & widevine drm) -->
+    <script src="https://cdn.jsdelivr.net/npm/shaka-player/dist/shaka-player.compiled.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --panel-color: #151d30;
+            --accent-color: #3b82f6;
+            --text-color: #f3f4f6;
+        }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+            background: var(--bg-color); 
+            color: var(--text-color); 
+            margin: 0; 
+            padding: 20px; 
+        }
+        .container { 
+            max-width: 1000px; 
+            margin: auto; 
+        }
+        h2 { 
+            font-weight: 700; 
+            letter-spacing: -0.5px;
+            margin-bottom: 25px;
+            color: #fff;
+        }
+        .input-group { 
+            display: flex; 
+            gap: 12px; 
+            margin-bottom: 25px; 
+        }
+        input[type="text"] { 
+            flex: 1; 
+            padding: 14px; 
+            border-radius: 8px; 
+            border: 1px solid #233153; 
+            background: var(--panel-color); 
+            color: #fff; 
+            font-size: 15px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: all 0.2s;
+        }
+        input[type="text"]:focus { 
+            outline: none; 
+            border-color: var(--accent-color); 
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+        }
+        button { 
+            padding: 14px 28px; 
+            border: none; 
+            border-radius: 8px; 
+            background: var(--accent-color); 
+            color: white; 
+            font-size: 15px;
+            cursor: pointer; 
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+        button:hover { background: #2563eb; }
+        
+        /* ArtPlayer Wrapper styling */
+        .artplayer-app {
+            width: 100%;
+            aspect-ratio: 16/9;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+            margin-bottom: 25px;
+            background: #000;
+        }
+
+        /* Logs Section */
+        .logs-container {
+            background: var(--panel-color); 
+            border: 1px solid #233153;
+            border-radius: 12px; 
+            overflow: hidden;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .logs-header {
+            background: #1e2942;
+            padding: 12px 20px;
+            font-weight: 600;
+            border-bottom: 1px solid #233153;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .clear-btn {
+            background: transparent;
+            color: #ef4444;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .clear-btn:hover { text-decoration: underline; }
+        .logs { 
+            padding: 20px; 
+            height: 180px; 
+            overflow-y: auto; 
+            font-family: 'Fira Code', Consolas, Monaco, monospace; 
+            font-size: 13px; 
+            line-height: 1.6;
+        }
+        .log-item { margin-bottom: 4px; }
+        .log-error { color: #f87171; }
+        .log-info { color: #4ade80; }
+        .log-warn { color: #fbbf24; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>Premium Stream Checker & Player</h2>
+        
+        <!-- Custom Data Attribute Entry Point -->
+        <div id="customDataPlayer" data-stream-url=""></div>
+
+        <div class="input-group">
+            <input type="text" id="streamUrl" placeholder="Enter .m3u8, .mpd, .mp4, or .ts link...">
+            <button onclick="loadStream()">Play & Check</button>
+        </div>
+
+        <!-- ArtPlayer Container -->
+        <div id="artplayer" class="artplayer-app"></div>
+
+        <!-- Advanced Logger -->
+        <div class="logs-container">
+            <div class="logs-header">
+                <span>Console Logs & Stream Checker</span>
+                <button class="clear-btn" onclick="clearLogs()">Clear Logs</button>
+            </div>
+            <div class="logs" id="logBox"></div>
+        </div>
+    </div>
+
+    <script>
+        let art = null;
+        const logBox = document.getElementById('logBox');
+
+        // Logging utility
+        function addLog(msg, type = 'info') {
+            const time = new Date().toLocaleTimeString();
+            let colorClass = type === 'error' ? 'log-error' : (type === 'warn' ? 'log-warn' : 'log-info');
+            logBox.innerHTML += `<div class="log-item ${colorClass}">[${time}] ${msg}</div>`;
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        function clearLogs() {
+            logBox.innerHTML = '';
+            addLog("Logs cleared.");
+        }
+
+        function getExtension(url) {
+            try {
+                const cleanUrl = url.split('?')[0];
+                return cleanUrl.split('.').pop().toLowerCase();
+            } catch(e) {
+                return '';
+            }
+        }
+
+        // Initialize ArtPlayer Shell
+        function initArtPlayer() {
+            if (art) {
+                art.destroy();
+                addLog("Destroyed previous ArtPlayer instance.");
+            }
+
+            art = new Artplayer({
+                container: '#artplayer',
+                url: '', // Will be loaded dynamically
+                type: '',
+                autoplay: true,
+                isLive: true,
+                fullscreen: true,
+                fullscreenWeb: true,
+                setting: true,
+                pip: true,
+                playbackRate: true,
+                aspectRatio: true,
+                theme: '#3b82f6', // Premium Blue Theme
+                customType: {
+                    // 1. HLS/M3U8 Custom Player Integration
+                    m3u8: function (video, url) {
+                        if (Hls.isSupported()) {
+                            addLog("Initializing HLS.js for .m3u8 playback...", "info");
+                            const hls = new Hls();
+                            hls.loadSource(url);
+                            hls.attachMedia(video);
+                            art.on('destroy', () => hls.destroy());
+                            
+                            hls.on(Hls.Events.ERROR, function (event, data) {
+                                if (data.fatal) {
+                                    addLog(`HLS Fatal Error: ${data.details}`, "error");
+                                } else {
+                                    addLog(`HLS warning: ${data.details}`, "warn");
+                                }
+                            });
+                        } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                            video.src = url;
+                        } else {
+                            addLog("HLS not supported in this browser.", "error");
+                        }
+                    },
+                    // TS File support via HLS.js
+                    ts: function (video, url) {
+                        art.plugins.customType.m3u8(video, url);
+                    },
+                    // 2. MPD/DASH Custom Player Integration via Google Shaka Player
+                    mpd: function (video, url) {
+                        if (shaka.Player.isBrowserSupported()) {
+                            addLog("Initializing Google Shaka Player for .mpd playback...", "info");
+                            shaka.polyfills.installAll();
+                            const player = new shaka.Player(video);
+                            
+                            player.load(url).then(() => {
+                                addLog("Shaka Player: Manifest loaded successfully!", "info");
+                            }).catch(error => {
+                                addLog(`Shaka Player Error: Code ${error.code} - ${error.message || 'CORS or Invalid Stream'}`, "error");
+                            });
+
+                            art.on('destroy', () => player.destroy());
+                        } else {
+                            addLog("Shaka Player/DASH is not supported in this browser.", "error");
+                        }
+                    }
+                }
+            });
+
+            // ArtPlayer Event Listeners for Checker System
+            art.on('video:playing', () => addLog("Stream is playing smoothly.", "info"));
+            art.on('video:waiting', () => addLog("Stream is buffering...", "warn"));
+            art.on('video:error', (e) => addLog(`Native Playback Error occurred.`, "error"));
+        }
+
+        function loadStream(url) {
+            const streamUrl = url || document.getElementById('streamUrl').value.trim();
+            
+            if (!streamUrl) {
+                addLog("Error: Input URL is empty.", "error");
+                return;
+            }
+
+            const ext = getExtension(streamUrl);
+            addLog(`Analyzing stream format: .${ext || 'unknown'}`);
+
+            // Re-init player architecture
+            initArtPlayer();
+
+            // Set source and type dynamically based on customType config
+            art.switchUrl(streamUrl, ext || 'mp4')
+                .then(() => {
+                    addLog(`Successfully loaded source into ArtPlayer.`);
+                })
+                .catch((err) => {
+                    addLog(`Error loading URL: ${err}`, "error");
+                });
+        }
+
+        // Auto-run if data attribute is populated
+        window.onload = () => {
+            addLog("ArtPlayer Engine & Shaka Player dependencies loaded.");
+            const dataTarget = document.getElementById('customDataPlayer');
+            const initialUrl = dataTarget.getAttribute('data-stream-url');
+
+            if (initialUrl && initialUrl.trim() !== '') {
+                addLog(`Auto-loading via Data Attribute: ${initialUrl}`);
+                document.getElementById('streamUrl').value = initialUrl;
+                loadStream(initialUrl);
+            } else {
+                // Initialize empty shell first time
+                initArtPlayer();
+            }
+        }
+    </script>
+</body>
+</html>
