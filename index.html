@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Premium DRM Stream Checker & Player</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ultimate DRM Stream Analyzer & Premium Player</title>
     
     <script src="https://cdn.jsdelivr.net/npm/artplayer/dist/artplayer.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
@@ -11,319 +11,254 @@
 
     <style>
         :root {
-            --bg-color: #0b0f19;
-            --panel-color: #151d30;
-            --accent-color: #3b82f6;
-            --text-color: #f3f4f6;
-            --border-color: #233153;
-        }
-        body { 
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
-            background: var(--bg-color); 
-            color: var(--text-color); 
-            margin: 0; 
-            padding: 20px; 
-        }
-        .container { 
-            max-width: 1000px; 
-            margin: auto; 
-        }
-        h2 { 
-            font-weight: 700; 
-            letter-spacing: -0.5px;
-            margin-bottom: 25px;
-            color: #fff;
-        }
-        .controls-panel {
-            background: var(--panel-color);
-            padding: 20px;
-            border-radius: 12px;
-            border: 1px solid var(--border-color);
-            margin-bottom: 25px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-        }
-        .input-row { 
-            display: flex; 
-            gap: 12px; 
-            margin-bottom: 15px; 
-        }
-        .input-row:last-child { margin-bottom: 0; }
-        
-        input[type="text"], select { 
-            padding: 12px; 
-            border-radius: 8px; 
-            border: 1px solid var(--border-color); 
-            background: #1e2942; 
-            color: #fff; 
-            font-size: 14px;
-            transition: all 0.2s;
-        }
-        input[type="text"]:focus, select:focus { 
-            outline: none; 
-            border-color: var(--accent-color); 
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
-        }
-        .flex-1 { flex: 1; }
-        .w-150 { width: 150px; }
-        
-        button { 
-            padding: 12px 24px; 
-            border: none; 
-            border-radius: 8px; 
-            background: var(--accent-color); 
-            color: white; 
-            font-size: 14px;
-            cursor: pointer; 
-            font-weight: 600;
-            transition: background 0.2s;
-        }
-        button:hover { background: #2563eb; }
-        
-        /* ArtPlayer Container */
-        .artplayer-app {
-            width: 100%;
-            aspect-ratio: 16/9;
-            border-radius: 12px;
-            overflow: hidden;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
-            margin-bottom: 25px;
-            background: #000;
+            --bg-main: #080c14;
+            --bg-card: #111827;
+            --bg-input: #1f2937;
+            --border-line: #374151;
+            --primary-glow: #2563eb;
+            --text-main: #f9fafb;
+            --text-muted: #9ca3af;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
         }
 
-        /* Logs Section */
-        .logs-container {
-            background: var(--panel-color); 
-            border: 1px solid var(--border-color);
-            border-radius: 12px; 
-            overflow: hidden;
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            padding: 15px;
+            line-height: 1.5;
+            -webkit-tap-highlight-color: transparent;
         }
-        .logs-header {
-            background: #1e2942;
-            padding: 12px 20px;
+
+        .wrapper {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(to right, #60a5fa, #3b82f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Responsive Dashboard Grid */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        @media (min-width: 992px) {
+            .dashboard-grid {
+                grid-template-columns: 7fr 3fr;
+            }
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-line);
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Control Panel Styles */
+        .form-group {
+            margin-bottom: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .flex-grow { flex: 1; min-width: 200px; }
+
+        label {
+            font-size: 0.85rem;
             font-weight: 600;
-            border-bottom: 1px solid var(--border-color);
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input[type="text"], select {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-line);
+            border-radius: 8px;
+            color: #fff;
+            font-size: 0.95rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input[type="text"]:focus, select:focus {
+            outline: none;
+            border-color: var(--primary-glow);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+        }
+
+        /* Proxy Toggle Button Styling */
+        .proxy-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #1e293b;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            cursor: pointer;
+            user-select: none;
+        }
+        .proxy-box input { cursor: pointer; scale: 1.2; }
+
+        .btn-action {
+            padding: 12px 24px;
+            background-color: var(--primary-glow);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-action:hover { background-color: #1d4ed8; }
+
+        /* ArtPlayer Adaptive Shell */
+        .player-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16/9;
+            background-color: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--border-line);
+        }
+        .artplayer-app { width: 100%; height: 100%; }
+
+        /* Logger Terminal Styles */
+        .terminal {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 250px;
+        }
+
+        .terminal-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-line);
+            margin-bottom: 10px;
         }
-        .clear-btn {
+
+        .terminal-logs {
+            flex: 1;
+            background-color: #05070c;
+            border-radius: 6px;
+            padding: 12px;
+            overflow-y: auto;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            max-height: 400px;
+        }
+
+        .log-line { margin-bottom: 6px; border-left: 3px solid transparent; padding-left: 6px; }
+        .log-info { border-color: var(--success); color: #34d399; }
+        .log-warn { border-color: var(--warning); color: #fbbf24; }
+        .log-error { border-color: var(--danger); color: #f87171; }
+
+        .clear-log-btn {
             background: transparent;
-            color: #ef4444;
             border: none;
+            color: var(--text-muted);
             cursor: pointer;
-            font-size: 14px;
+            font-size: 0.85rem;
         }
-        .clear-btn:hover { text-decoration: underline; }
-        .logs { 
-            padding: 15px 20px; 
-            height: 160px; 
-            overflow-y: auto; 
-            font-family: 'Fira Code', Consolas, monospace; 
-            font-size: 13px; 
-            line-height: 1.6;
-        }
-        .log-item { margin-bottom: 4px; }
-        .log-error { color: #f87171; }
-        .log-info { color: #4ade80; }
-        .log-warn { color: #fbbf24; }
+        .clear-log-btn:hover { color: var(--danger); }
     </style>
 </head>
 <body>
 
-    <div class="container">
-        <h2>Premium DRM Stream Checker</h2>
-        
-        <div id="customDataPlayer" data-stream-url="" data-stream-type="auto" data-key-id="" data-clear-key=""></div>
+<div class="wrapper">
+    <header>
+        <h1>PREMIUM STREAM ANALYZER & PLAYER v2</h1>
+    </header>
 
-        <div class="controls-panel">
-            <div class="input-row">
-                <input type="text" id="streamUrl" class="flex-1" placeholder="Enter stream URL (.m3u8, .mpd, .mp4, .ts)...">
-                <select id="streamType" class="w-150">
-                    <option value="auto">Auto Detect</option>
-                    <option value="m3u8">HLS (.m3u8)</option>
-                    <option value="mpd">DASH (.mpd)</option>
-                    <option value="mp4">MP4 (.mp4)</option>
-                    <option value="ts">MPEG-TS (.ts)</option>
-                </select>
+    <div id="customDataPlayer" data-stream-url="" data-engine="auto" data-kid="" data-key=""></div>
+
+    <div class="dashboard-grid">
+        <div style="display: flex; flex-direction: column; gap: 20px;">
+            <div class="card">
+                <div class="form-group">
+                    <label>Stream Endpoint URL</label>
+                    <div class="form-row">
+                        <input type="text" id="streamUrl" class="flex-grow" placeholder="Paste .m3u8, .mpd, .mp4 or .ts source link here...">
+                        <select id="engineSelector" style="width: auto; min-width: 140px;">
+                            <option value="auto">Auto Engine</option>
+                            <option value="hlsjs">HLS.js Engine</option>
+                            <option value="shaka">Shaka Engine</option>
+                            <option value="native">Direct HTML5</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row" style="margin-top: 10px; align-items: flex-end;">
+                    <div class="form-group flex-grow">
+                        <label>Clearkey DRM Key ID (Hex)</label>
+                        <input type="text" id="keyId" placeholder="e.g. 0123456789abcdef0123456789abcdef">
+                    </div>
+                    <div class="form-group flex-grow">
+                        <label>Clearkey DRM Key (Hex)</label>
+                        <input type="text" id="clearKey" placeholder="e.g. fedcba9876543210fedcba9876543210">
+                    </div>
+                    <div class="form-group">
+                        <label class="proxy-box">
+                            <input type="checkbox" id="useProxy">
+                            <span>Use CORS Proxy</span>
+                        </label>
+                    </div>
+                    <div class="form-group">
+                        <button class="btn-action" onclick="processStreamRequest()">Analyze & Run</button>
+                    </div>
+                </div>
             </div>
-            
-            <div class="input-row">
-                <input type="text" id="keyId" class="flex-1" placeholder="Clearkey HEX KID (Optional)">
-                <input type="text" id="clearKey" class="flex-1" placeholder="Clearkey HEX KEY (Optional)">
-                <button onclick="loadStream()">Play & Check</button>
+
+            <div class="player-container">
+                <div id="artplayer" class="artplayer-app"></div>
             </div>
         </div>
 
-        <div id="artplayer" class="artplayer-app"></div>
-
-        <div class="logs-container">
-            <div class="logs-header">
-                <span>Console Logs & Stream Status</span>
-                <button class="clear-btn" onclick="clearLogs()">Clear Logs</button>
+        <div class="card">
+            <div class="terminal">
+                <div class="terminal-header">
+                    <label>System Live Monitor</label>
+                    <button class="clear-log-btn" onclick="purgeLogs()">Purge Logs</button>
+                </div>
+                <div class="terminal-logs" id="terminalBox"></div>
             </div>
-            <div class="logs" id="logBox"></div>
         </div>
     </div>
-
-    <script>
-        let art = null;
-        const logBox = document.getElementById('logBox');
-
-        function addLog(msg, type = 'info') {
-            const time = new Date().toLocaleTimeString();
-            let colorClass = type === 'error' ? 'log-error' : (type === 'warn' ? 'log-warn' : 'log-info');
-            logBox.innerHTML += `<div class="log-item ${colorClass}">[${time}] ${msg}</div>`;
-            logBox.scrollTop = logBox.scrollHeight;
-        }
-
-        function clearLogs() {
-            logBox.innerHTML = '';
-            addLog("Logs cleared.");
-        }
-
-        function getExtension(url) {
-            try {
-                const cleanUrl = url.split('?')[0];
-                return cleanUrl.split('.').pop().toLowerCase();
-            } catch(e) { return ''; }
-        }
-
-        // Setup Shaka Player with Clearkey DRM if keys exist
-        function setupShaka(video, url, keyId, clearKey) {
-            shaka.polyfills.installAll();
-            if (!shaka.Player.isBrowserSupported()) {
-                addLog("Shaka Player is not supported in this browser.", "error");
-                return;
-            }
-
-            const player = new shaka.Player(video);
-            
-            // Apply Clearkey DRM Configuration if provided
-            if (keyId && clearKey) {
-                addLog(`Configuring Clearkey DRM... KID: ${keyId}`, "warn");
-                player.configure({
-                    drm: {
-                        clearKeys: {
-                            [keyId.trim()]: clearKey.trim()
-                        }
-                    }
-                });
-            }
-
-            player.load(url).then(() => {
-                addLog("Shaka Engine: Stream successfully loaded and parsed.", "info");
-            }).catch(error => {
-                addLog(`Shaka Engine Error: Code ${error.code} - ${error.message}`, "error");
-            });
-
-            art.on('destroy', () => player.destroy());
-        }
-
-        // Main Player Initialization
-        function initArtPlayer(keyId, clearKey) {
-            if (art) {
-                art.destroy();
-                addLog("Previous Player Instance Cleaned.");
-            }
-
-            art = new Artplayer({
-                container: '#artplayer',
-                url: '', 
-                autoplay: true,
-                isLive: true,
-                fullscreen: true,
-                fullscreenWeb: true,
-                setting: true,
-                pip: true,
-                theme: '#3b82f6',
-                customType: {
-                    // M3U8 Integration
-                    m3u8: function (video, url) {
-                        // If DRM keys are present, route HLS through Shaka Player for better EME Clearkey Support
-                        if (keyId && clearKey) {
-                            addLog("DRM detected for HLS. Routing through Google Shaka Player Engine...", "info");
-                            setupShaka(video, url, keyId, clearKey);
-                        } else if (Hls.isSupported()) {
-                            addLog("Initializing HLS.js for .m3u8...", "info");
-                            const hls = new Hls();
-                            hls.loadSource(url);
-                            hls.attachMedia(video);
-                            art.on('destroy', () => hls.destroy());
-                            hls.on(Hls.Events.ERROR, (e, data) => {
-                                if (data.fatal) addLog(`HLS Fatal Error: ${data.details}`, "error");
-                            });
-                        } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-                            video.src = url;
-                        } else {
-                            addLog("HLS is not supported.", "error");
-                        }
-                    },
-                    // MPD/DASH Integration via Shaka Player
-                    mpd: function (video, url) {
-                        addLog("Initializing Shaka Player Engine for DASH (.mpd)...", "info");
-                        setupShaka(video, url, keyId, clearKey);
-                    },
-                    // TS Stream integration
-                    ts: function (video, url) {
-                        art.plugins.customType.m3u8(video, url);
-                    }
-                }
-            });
-
-            art.on('video:playing', () => addLog("Stream state: PLAYING", "info"));
-            art.on('video:waiting', () => addLog("Stream state: BUFFERING...", "warn"));
-            art.on('video:error', () => addLog("Native Video Source Error.", "error"));
-        }
-
-        function loadStream(forcedUrl, forcedType, forcedKid, forcedKey) {
-            const streamUrl = forcedUrl || document.getElementById('streamUrl').value.trim();
-            let type = forcedType || document.getElementById('streamType').value;
-            const kid = forcedKid || document.getElementById('keyId').value.trim();
-            const key = forcedKey || document.getElementById('clearKey').value.trim();
-
-            if (!streamUrl) {
-                addLog("Error: Input URL is empty.", "error");
-                return;
-            }
-
-            if (type === 'auto') {
-                type = getExtension(streamUrl);
-                if (type === 'unknown' || !['m3u8', 'mpd', 'mp4', 'ts'].includes(type)) {
-                    type = 'mp4'; // Fallback
-                }
-            }
-
-            addLog(`Triggering Playback | Format: ${type.toUpperCase()}`);
-            
-            // Re-build player shell with actual DRM configs
-            initArtPlayer(kid, key);
-
-            art.switchUrl(streamUrl, type)
-                .then(() => addLog("Source updated in ArtPlayer wrapper."))
-                .catch(err => addLog(`Switch URL Error: ${err}`, "error"));
-        }
-
-        // Data-Attribute Listener
-        window.onload = () => {
-            addLog("System Engines Loaded. Ready for validation.");
-            
-            const target = document.getElementById('customDataPlayer');
-            const dUrl = target.getAttribute('data-stream-url');
-            const dType = target.getAttribute('data-stream-type') || 'auto';
-            const dKid = target.getAttribute('data-key-id');
-            const dKey = target.getAttribute('data-clear-key');
-
-            if (dUrl && dUrl.trim() !== '') {
-                addLog("Data attribute inputs found. Syncing configurations...");
-                document.getElementById('streamUrl').value = dUrl;
-                document.getElementById('streamType').value = dType;
-                document.getElementById('keyId').value = dKid;
-                document.getElementById('clearKey').value = dKey;
-                loadStream(dUrl, dType, dKid, dKey);
-            } else {
-                initArtPlayer('', '');
-            }
-        }
-    </script>
-</body>
-</html>
+</div>
