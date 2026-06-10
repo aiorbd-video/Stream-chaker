@@ -262,3 +262,247 @@
         </div>
     </div>
 </div>
+<script>
+    let artInstance = null;
+    const terminalBox = document.getElementById('terminalBox');
+    
+    // Public CORS Proxy URL (এরর হ্যান্ডেল করার জন্য এটি ব্যাকআপ হিসেবে কাজ করবে)
+    const CORS_PROXY = "https://cors-anywhere.herokuapp.com/";
+
+    function pushLog(message, level = 'info') {
+        const timestamp = new Date().toLocaleTimeString();
+        const logWrapper = document.createElement('div');
+        logWrapper.className = `log-line log-${level}`;
+        logWrapper.innerText = `[${timestamp}] ${message}`;
+        terminalBox.appendChild(logWrapper);
+        terminalBox.scrollTop = terminalBox.scrollHeight;
+    }
+
+    function purgeLogs() {
+        terminalBox.innerHTML = '';
+        pushLog("Terminal logs cleared successfully.");
+    }
+
+    function resolveUrl(url) {
+        const enableProxy = document.getElementById('useProxy').checked;
+        if (enableProxy) {
+            pushLog(`Proxy Layer Engaged. Routing request via CORS Proxy...`, 'warn');
+            return CORS_PROXY + url;
+        }
+        return url;
+    }
+
+    function detectFormat(url) {
+        try {
+            const cleanPath = url.split('?')[0];
+            const extension = cleanPath.split('.').pop().toLowerCase();
+            if(['m3u8', 'mpd', 'mp4', 'ts'].includes(extension)) return extension;
+            return 'mp4'; 
+        } catch (e) {
+            return 'mp4';
+        }
+    }
+
+    // Google Shaka Player Pipeline Configuration
+    function constructShakaEngine(video, url, kid, key) {
+        shaka.polyfills.installAll();
+        if (!shaka.Player.isBrowserSupported()) {
+            pushLog("Shaka Engine Error: Browser missing EME/MSE components.", "error");
+            return;
+        }
+
+        const shakaPlayer = new shaka.Player(video);
+        
+        // Handle Clearkey Keys
+        if (kid && key) {
+            pushLog(`Injecting Clearkey Configurations into EME Ecosystem.`, "warn");
+            shakaPlayer.configure({
+                drm: {
+                    clearKeys: { [kid.trim()]: key.trim() }
+                }
+            });
+        }
+
+        // Custom Request Filter for Header Handling or Tracking
+        shakaPlayer.getNetworkingEngine().registerRequestFilter((type, request) => {
+            // Note: Forbidden headers like Origin/Referer cannot be custom-bound natively inside browser sandbox.
+            // But we pass credentials or custom authorization if needed here.
+            request.allowCrossSiteCredentials = true;
+        });
+
+        shakaPlayer.load(url).then(() => {
+            pushLog("Shaka Engine: Manifest loaded & audio/video pipeline parsed seamlessly.", "info");
+        }).catch(err => {
+            pushLog(`Shaka Engine Breakdown: Code [${err.code}] - ${err.message}`, "error");
+            pushLog(`Tip: If manifest load failed, try toggling the 'Use CORS Proxy' checkbox.`, "warn");
+        });
+
+        artInstance.on('destroy', () => shakaPlayer.destroy());
+    }
+
+    // Native Custom Artplayer Engine Lifecycle
+    function orchestrateArtplayer(kid, key, selectedEngine) {
+        if (artInstance) {
+            artInstance.destroy();
+            pushLog("Active Artplayer Sandbox Session Purged.");
+        }
+
+        artInstance = new Artplayer({
+            container: '#artplayer',
+            url: '', 
+            autoplay: true,
+            isLive: true,
+            fullscreen: true,
+            fullscreenWeb: true,
+            setting: true,
+            pip: true,
+            lock: true, // Mobile Lock controls
+            theme: '#2563eb',
+            moreVideoAttr: {
+                crossOrigin: 'anonymous',
+                playsInline: true,
+                'webkit-playsinline': true
+            },
+            customType: {
+                m3u8: function(video, url) {
+                    // Route to Shaka if user forced it, or if DRM is present
+                    if (selectedEngine === 'shaka' || (kid && key)) {
+                        pushLog("Routing HLS (.m3u8) stream through Google Shaka Engine.", "info");
+                        constructShakaEngine(video, url, kid, key);
+                    } else {
+                        if (Hls.isSupported()) {
+                            pushLog("Booting up HLS.js Core Processing Engine...", "info");
+                            const hls = new Hls({
+                                enableWorker: true,
+                                lowLatencyMode: true
+                            });
+                            hls.loadSource(url);
+                            hls.attachMedia(video);
+                            
+                            artInstance.on('destroy', () => hls.destroy());
+
+                            // Explicit Error Listeners for debugging manifest failures
+                            hls.on(Hls.Events.ERROR, function(event, data) {
+                                if (data.fatal) {
+                                    pushLog(`HLS Fatal Pipeline Crash: ${data.details} (${data.type})`, "error");
+                                    if(data.details === 'manifestLoadError') {
+                                        pushLog("manifestLoadError Detected! This is a CORS/Access Block. Please check the 'Use CORS Proxy' option and retry.", "error");
+                                    }
+                                    switch (data.type) {
+                                        case Hls.ErrorTypes.NETWORK_ERROR:
+                                            hls.startLoad();
+                                            break;
+                                        case Hls.ErrorTypes.MEDIA_ERROR:
+                                            hls.recoverMediaError();
+                                            break;
+                                        default:
+                                            break;
+                                    }
+                                }
+                            });
+                            
+                            // Adaptive Resolution Handler inside Controller Setup
+                            hls.on(Hls.Events.MANIFEST_PARSED, () => {
+                                pushLog("HLS Manifest Synced. Rendering stream resolutions...", "info");
+                                if (hls.levels.length > 0) {
+                                    const qualities = hls.levels.map((level, index) => ({
+                                        html: level.height ? `${level.height}p` : 'Auto',
+                                        index: index
+                                    }));
+                                    artInstance.setting.update({
+                                        name: 'quality',
+                                        html: 'Quality',
+                                        selector: qualities,
+                                        onSelect: function(item) {
+                                            hls.currentLevel = item.index;
+                                            return item.html;
+                                        }
+                                    });
+                                }
+                            });
+                        } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                            pushLog("Native Apple Core HLS Engine Engaged.", "info");
+                            video.src = url;
+                        } else {
+                            pushLog("Browser completely incompatible with HLS streams.", "error");
+                        }
+                    }
+                },
+                mpd: function(video, url) {
+                    pushLog("Routing DASH (.mpd) stream into Shaka Pipeline Layer.", "info");
+                    constructShakaEngine(video, url, kid, key);
+                },
+                ts: function(video, url) {
+                    pushLog("Parsing MPEG-TS payload using HLS.js wrapper.", "info");
+                    artInstance.plugins.customType.m3u8(video, url);
+                }
+            }
+        });
+
+        // Artplayer Native State Listeners
+        artInstance.on('video:playing', () => pushLog("Media Playback Engine Status: PLAYING", "info"));
+        artInstance.on('video:waiting', () => pushLog("Media Buffer Depleted. Status: BUFFERING...", "warn"));
+        artInstance.on('video:error', () => pushLog("Fatal HTML5 Media Element Source Exception Raised.", "error"));
+    }
+
+    function processStreamRequest(forcedUrl, forcedEngine, forcedKid, forcedKey, useProxyFlag) {
+        let rawUrl = forcedUrl || document.getElementById('streamUrl').value.trim();
+        let engine = forcedEngine || document.getElementById('engineSelector').value;
+        const kid = forcedKid || document.getElementById('keyId').value.trim();
+        const key = forcedKey || document.getElementById('clearKey').value.trim();
+        
+        if(useProxyFlag !== undefined) {
+            document.getElementById('useProxy').checked = useProxyFlag;
+        }
+
+        if (!rawUrl) {
+            pushLog("Execution Cancelled: Endpoint target URL context is null.", "error");
+            return;
+        }
+
+        // Apply CORS mitigation layer if chosen
+        const dynamicUrl = resolveUrl(rawUrl);
+        let calculatedFormat = detectFormat(rawUrl);
+
+        if (engine !== 'auto') {
+            if (engine === 'hlsjs') calculatedFormat = 'm3u8';
+            if (engine === 'shaka') calculatedFormat = 'mpd';
+            if (engine === 'native') calculatedFormat = 'mp4';
+        }
+
+        pushLog(`Initializing Global Pipeline Router | Final Ext: ${calculatedFormat.toUpperCase()}`);
+        
+        // Spawn/Respawn Player Framework
+        orchestrateArtplayer(kid, key, engine);
+
+        artInstance.switchUrl(dynamicUrl, calculatedFormat)
+            .then(() => pushLog("Wrapper pipeline successfully switched to new media node."))
+            .catch(err => pushLog(`Wrapper Error handling SwitchUrl request: ${err}`, "error"));
+    }
+
+    // System Initializer (Handles Data Attributes gracefully)
+    window.onload = () => {
+        pushLog("All core systems active. Dual-Engine Sandbox ready.");
+        
+        const anchorNode = document.getElementById('customDataPlayer');
+        const rootUrl = anchorNode.getAttribute('data-stream-url');
+        const rootEngine = anchorNode.getAttribute('data-engine') || 'auto';
+        const rootKid = anchorNode.getAttribute('data-kid');
+        const rootKey = anchorNode.getAttribute('data-key');
+        const rootProxy = anchorNode.getAttribute('data-proxy') === 'true';
+
+        if (rootUrl && rootUrl.trim() !== '') {
+            pushLog("Prefetched Configuration schema detected via Meta Node attributes. Booting automatically...");
+            document.getElementById('streamUrl').value = rootUrl;
+            document.getElementById('engineSelector').value = rootEngine;
+            document.getElementById('keyId').value = rootKid;
+            document.getElementById('clearKey').value = rootKey;
+            processStreamRequest(rootUrl, rootEngine, rootKid, rootKey, rootProxy);
+        } else {
+            // Instantiate an empty player skin for aesthetics
+            orchestrateArtplayer('', '', 'auto');
+        }
+    }
+</script>
+</body>
+</html>
