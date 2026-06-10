@@ -3,14 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Premium Stream Checker & Player</title>
+    <title>Premium DRM Stream Checker & Player</title>
     
-    <!-- Core Dependencies -->
-    <!-- ArtPlayer CSS & JS -->
     <script src="https://cdn.jsdelivr.net/npm/artplayer/dist/artplayer.js"></script>
-    <!-- HLS.js (Best for m3u8 & ts) -->
     <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
-    <!-- Shaka Player (Best for mpd/dash & widevine drm) -->
     <script src="https://cdn.jsdelivr.net/npm/shaka-player/dist/shaka-player.compiled.js"></script>
 
     <style>
@@ -19,6 +15,7 @@
             --panel-color: #151d30;
             --accent-color: #3b82f6;
             --text-color: #f3f4f6;
+            --border-color: #233153;
         }
         body { 
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
@@ -37,41 +34,52 @@
             margin-bottom: 25px;
             color: #fff;
         }
-        .input-group { 
+        .controls-panel {
+            background: var(--panel-color);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 25px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .input-row { 
             display: flex; 
             gap: 12px; 
-            margin-bottom: 25px; 
+            margin-bottom: 15px; 
         }
-        input[type="text"] { 
-            flex: 1; 
-            padding: 14px; 
+        .input-row:last-child { margin-bottom: 0; }
+        
+        input[type="text"], select { 
+            padding: 12px; 
             border-radius: 8px; 
-            border: 1px solid #233153; 
-            background: var(--panel-color); 
+            border: 1px solid var(--border-color); 
+            background: #1e2942; 
             color: #fff; 
-            font-size: 15px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            font-size: 14px;
             transition: all 0.2s;
         }
-        input[type="text"]:focus { 
+        input[type="text"]:focus, select:focus { 
             outline: none; 
             border-color: var(--accent-color); 
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
         }
+        .flex-1 { flex: 1; }
+        .w-150 { width: 150px; }
+        
         button { 
-            padding: 14px 28px; 
+            padding: 12px 24px; 
             border: none; 
             border-radius: 8px; 
             background: var(--accent-color); 
             color: white; 
-            font-size: 15px;
+            font-size: 14px;
             cursor: pointer; 
             font-weight: 600;
             transition: background 0.2s;
         }
         button:hover { background: #2563eb; }
         
-        /* ArtPlayer Wrapper styling */
+        /* ArtPlayer Container */
         .artplayer-app {
             width: 100%;
             aspect-ratio: 16/9;
@@ -85,16 +93,15 @@
         /* Logs Section */
         .logs-container {
             background: var(--panel-color); 
-            border: 1px solid #233153;
+            border: 1px solid var(--border-color);
             border-radius: 12px; 
             overflow: hidden;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
         }
         .logs-header {
             background: #1e2942;
             padding: 12px 20px;
             font-weight: 600;
-            border-bottom: 1px solid #233153;
+            border-bottom: 1px solid var(--border-color);
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -105,14 +112,13 @@
             border: none;
             cursor: pointer;
             font-size: 14px;
-            font-weight: 500;
         }
         .clear-btn:hover { text-decoration: underline; }
         .logs { 
-            padding: 20px; 
-            height: 180px; 
+            padding: 15px 20px; 
+            height: 160px; 
             overflow-y: auto; 
-            font-family: 'Fira Code', Consolas, Monaco, monospace; 
+            font-family: 'Fira Code', Consolas, monospace; 
             font-size: 13px; 
             line-height: 1.6;
         }
@@ -125,23 +131,34 @@
 <body>
 
     <div class="container">
-        <h2>Premium Stream Checker & Player</h2>
+        <h2>Premium DRM Stream Checker</h2>
         
-        <!-- Custom Data Attribute Entry Point -->
-        <div id="customDataPlayer" data-stream-url=""></div>
+        <div id="customDataPlayer" data-stream-url="" data-stream-type="auto" data-key-id="" data-clear-key=""></div>
 
-        <div class="input-group">
-            <input type="text" id="streamUrl" placeholder="Enter .m3u8, .mpd, .mp4, or .ts link...">
-            <button onclick="loadStream()">Play & Check</button>
+        <div class="controls-panel">
+            <div class="input-row">
+                <input type="text" id="streamUrl" class="flex-1" placeholder="Enter stream URL (.m3u8, .mpd, .mp4, .ts)...">
+                <select id="streamType" class="w-150">
+                    <option value="auto">Auto Detect</option>
+                    <option value="m3u8">HLS (.m3u8)</option>
+                    <option value="mpd">DASH (.mpd)</option>
+                    <option value="mp4">MP4 (.mp4)</option>
+                    <option value="ts">MPEG-TS (.ts)</option>
+                </select>
+            </div>
+            
+            <div class="input-row">
+                <input type="text" id="keyId" class="flex-1" placeholder="Clearkey HEX KID (Optional)">
+                <input type="text" id="clearKey" class="flex-1" placeholder="Clearkey HEX KEY (Optional)">
+                <button onclick="loadStream()">Play & Check</button>
+            </div>
         </div>
 
-        <!-- ArtPlayer Container -->
         <div id="artplayer" class="artplayer-app"></div>
 
-        <!-- Advanced Logger -->
         <div class="logs-container">
             <div class="logs-header">
-                <span>Console Logs & Stream Checker</span>
+                <span>Console Logs & Stream Status</span>
                 <button class="clear-btn" onclick="clearLogs()">Clear Logs</button>
             </div>
             <div class="logs" id="logBox"></div>
@@ -152,7 +169,6 @@
         let art = null;
         const logBox = document.getElementById('logBox');
 
-        // Logging utility
         function addLog(msg, type = 'info') {
             const time = new Date().toLocaleTimeString();
             let colorClass = type === 'error' ? 'log-error' : (type === 'warn' ? 'log-warn' : 'log-info');
@@ -169,122 +185,143 @@
             try {
                 const cleanUrl = url.split('?')[0];
                 return cleanUrl.split('.').pop().toLowerCase();
-            } catch(e) {
-                return '';
-            }
+            } catch(e) { return ''; }
         }
 
-        // Initialize ArtPlayer Shell
-        function initArtPlayer() {
+        // Setup Shaka Player with Clearkey DRM if keys exist
+        function setupShaka(video, url, keyId, clearKey) {
+            shaka.polyfills.installAll();
+            if (!shaka.Player.isBrowserSupported()) {
+                addLog("Shaka Player is not supported in this browser.", "error");
+                return;
+            }
+
+            const player = new shaka.Player(video);
+            
+            // Apply Clearkey DRM Configuration if provided
+            if (keyId && clearKey) {
+                addLog(`Configuring Clearkey DRM... KID: ${keyId}`, "warn");
+                player.configure({
+                    drm: {
+                        clearKeys: {
+                            [keyId.trim()]: clearKey.trim()
+                        }
+                    }
+                });
+            }
+
+            player.load(url).then(() => {
+                addLog("Shaka Engine: Stream successfully loaded and parsed.", "info");
+            }).catch(error => {
+                addLog(`Shaka Engine Error: Code ${error.code} - ${error.message}`, "error");
+            });
+
+            art.on('destroy', () => player.destroy());
+        }
+
+        // Main Player Initialization
+        function initArtPlayer(keyId, clearKey) {
             if (art) {
                 art.destroy();
-                addLog("Destroyed previous ArtPlayer instance.");
+                addLog("Previous Player Instance Cleaned.");
             }
 
             art = new Artplayer({
                 container: '#artplayer',
-                url: '', // Will be loaded dynamically
-                type: '',
+                url: '', 
                 autoplay: true,
                 isLive: true,
                 fullscreen: true,
                 fullscreenWeb: true,
                 setting: true,
                 pip: true,
-                playbackRate: true,
-                aspectRatio: true,
-                theme: '#3b82f6', // Premium Blue Theme
+                theme: '#3b82f6',
                 customType: {
-                    // 1. HLS/M3U8 Custom Player Integration
+                    // M3U8 Integration
                     m3u8: function (video, url) {
-                        if (Hls.isSupported()) {
-                            addLog("Initializing HLS.js for .m3u8 playback...", "info");
+                        // If DRM keys are present, route HLS through Shaka Player for better EME Clearkey Support
+                        if (keyId && clearKey) {
+                            addLog("DRM detected for HLS. Routing through Google Shaka Player Engine...", "info");
+                            setupShaka(video, url, keyId, clearKey);
+                        } else if (Hls.isSupported()) {
+                            addLog("Initializing HLS.js for .m3u8...", "info");
                             const hls = new Hls();
                             hls.loadSource(url);
                             hls.attachMedia(video);
                             art.on('destroy', () => hls.destroy());
-                            
-                            hls.on(Hls.Events.ERROR, function (event, data) {
-                                if (data.fatal) {
-                                    addLog(`HLS Fatal Error: ${data.details}`, "error");
-                                } else {
-                                    addLog(`HLS warning: ${data.details}`, "warn");
-                                }
+                            hls.on(Hls.Events.ERROR, (e, data) => {
+                                if (data.fatal) addLog(`HLS Fatal Error: ${data.details}`, "error");
                             });
                         } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
                             video.src = url;
                         } else {
-                            addLog("HLS not supported in this browser.", "error");
+                            addLog("HLS is not supported.", "error");
                         }
                     },
-                    // TS File support via HLS.js
+                    // MPD/DASH Integration via Shaka Player
+                    mpd: function (video, url) {
+                        addLog("Initializing Shaka Player Engine for DASH (.mpd)...", "info");
+                        setupShaka(video, url, keyId, clearKey);
+                    },
+                    // TS Stream integration
                     ts: function (video, url) {
                         art.plugins.customType.m3u8(video, url);
-                    },
-                    // 2. MPD/DASH Custom Player Integration via Google Shaka Player
-                    mpd: function (video, url) {
-                        if (shaka.Player.isBrowserSupported()) {
-                            addLog("Initializing Google Shaka Player for .mpd playback...", "info");
-                            shaka.polyfills.installAll();
-                            const player = new shaka.Player(video);
-                            
-                            player.load(url).then(() => {
-                                addLog("Shaka Player: Manifest loaded successfully!", "info");
-                            }).catch(error => {
-                                addLog(`Shaka Player Error: Code ${error.code} - ${error.message || 'CORS or Invalid Stream'}`, "error");
-                            });
-
-                            art.on('destroy', () => player.destroy());
-                        } else {
-                            addLog("Shaka Player/DASH is not supported in this browser.", "error");
-                        }
                     }
                 }
             });
 
-            // ArtPlayer Event Listeners for Checker System
-            art.on('video:playing', () => addLog("Stream is playing smoothly.", "info"));
-            art.on('video:waiting', () => addLog("Stream is buffering...", "warn"));
-            art.on('video:error', (e) => addLog(`Native Playback Error occurred.`, "error"));
+            art.on('video:playing', () => addLog("Stream state: PLAYING", "info"));
+            art.on('video:waiting', () => addLog("Stream state: BUFFERING...", "warn"));
+            art.on('video:error', () => addLog("Native Video Source Error.", "error"));
         }
 
-        function loadStream(url) {
-            const streamUrl = url || document.getElementById('streamUrl').value.trim();
-            
+        function loadStream(forcedUrl, forcedType, forcedKid, forcedKey) {
+            const streamUrl = forcedUrl || document.getElementById('streamUrl').value.trim();
+            let type = forcedType || document.getElementById('streamType').value;
+            const kid = forcedKid || document.getElementById('keyId').value.trim();
+            const key = forcedKey || document.getElementById('clearKey').value.trim();
+
             if (!streamUrl) {
                 addLog("Error: Input URL is empty.", "error");
                 return;
             }
 
-            const ext = getExtension(streamUrl);
-            addLog(`Analyzing stream format: .${ext || 'unknown'}`);
+            if (type === 'auto') {
+                type = getExtension(streamUrl);
+                if (type === 'unknown' || !['m3u8', 'mpd', 'mp4', 'ts'].includes(type)) {
+                    type = 'mp4'; // Fallback
+                }
+            }
 
-            // Re-init player architecture
-            initArtPlayer();
+            addLog(`Triggering Playback | Format: ${type.toUpperCase()}`);
+            
+            // Re-build player shell with actual DRM configs
+            initArtPlayer(kid, key);
 
-            // Set source and type dynamically based on customType config
-            art.switchUrl(streamUrl, ext || 'mp4')
-                .then(() => {
-                    addLog(`Successfully loaded source into ArtPlayer.`);
-                })
-                .catch((err) => {
-                    addLog(`Error loading URL: ${err}`, "error");
-                });
+            art.switchUrl(streamUrl, type)
+                .then(() => addLog("Source updated in ArtPlayer wrapper."))
+                .catch(err => addLog(`Switch URL Error: ${err}`, "error"));
         }
 
-        // Auto-run if data attribute is populated
+        // Data-Attribute Listener
         window.onload = () => {
-            addLog("ArtPlayer Engine & Shaka Player dependencies loaded.");
-            const dataTarget = document.getElementById('customDataPlayer');
-            const initialUrl = dataTarget.getAttribute('data-stream-url');
+            addLog("System Engines Loaded. Ready for validation.");
+            
+            const target = document.getElementById('customDataPlayer');
+            const dUrl = target.getAttribute('data-stream-url');
+            const dType = target.getAttribute('data-stream-type') || 'auto';
+            const dKid = target.getAttribute('data-key-id');
+            const dKey = target.getAttribute('data-clear-key');
 
-            if (initialUrl && initialUrl.trim() !== '') {
-                addLog(`Auto-loading via Data Attribute: ${initialUrl}`);
-                document.getElementById('streamUrl').value = initialUrl;
-                loadStream(initialUrl);
+            if (dUrl && dUrl.trim() !== '') {
+                addLog("Data attribute inputs found. Syncing configurations...");
+                document.getElementById('streamUrl').value = dUrl;
+                document.getElementById('streamType').value = dType;
+                document.getElementById('keyId').value = dKid;
+                document.getElementById('clearKey').value = dKey;
+                loadStream(dUrl, dType, dKid, dKey);
             } else {
-                // Initialize empty shell first time
-                initArtPlayer();
+                initArtPlayer('', '');
             }
         }
     </script>
